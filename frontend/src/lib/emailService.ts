@@ -136,13 +136,28 @@ export async function sendImportRequestEmail(data: ImportEmailData): Promise<Ema
   const subject = `Import Sourcing Request Received [${data.referenceCode}] - CALREE Kenya`;
   const text = `Hello ${data.customerName},\nWe have received your global sourcing request for ${data.vehicle}.\nReference: ${data.referenceCode}\nOur sourcing desk is computing landed costs. Tel/WhatsApp: +254 702 420 404`;
 
-  return sendCalreeEmail({
-    to: data.customerEmail,
-    subject,
+  let clientResult: EmailSendResult = { success: true };
+  if (data.customerEmail && data.customerEmail.includes('@')) {
+    clientResult = await sendCalreeEmail({
+      to: data.customerEmail,
+      subject,
+      html,
+      text,
+      category: 'IMPORT_REQUEST',
+    });
+  }
+
+  // Admin Notification Alert
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.SMTP_USER || 'paulcalif13@gmail.com';
+  await sendCalreeEmail({
+    to: adminEmail,
+    subject: `🔔 [NEW IMPORT INQUIRY] ${data.customerName} - ${data.vehicle} [${data.referenceCode}]`,
     html,
-    text,
-    category: 'IMPORT_REQUEST',
+    text: `New Global Import Sourcing Request Received!\n\nReference: ${data.referenceCode}\nCustomer: ${data.customerName}\nPhone: ${data.customerPhone}\nEmail: ${data.customerEmail || 'N/A'}\nVehicle: ${data.vehicle}\nPart Link: ${data.partUrl || 'N/A'}\nNotes: ${data.notes || 'None'}\n\nReview & Quote in Admin Command Center: http://localhost:3000/dashboard/admin`,
+    category: 'ADMIN_IMPORT_ALERT',
   });
+
+  return clientResult;
 }
 
 // ============================================================================
@@ -580,18 +595,145 @@ export function generateFinanceConfirmationHtml(data: FinanceEmailData): string 
   `;
 }
 
+export function generateAdminFinanceAlertHtml(data: FinanceEmailData): string {
+  return `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>New Financing Application - ${escapeHtml(data.referenceCode)}</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F8FAFC; padding: 24px 0; margin: 0; color: #0F172A;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="600" cellspacing="0" cellpadding="0" border="0" style="max-width: 600px; background-color: #FFFFFF; border-radius: 16px; overflow: hidden; border: 1px solid #E2E8F0; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);">
+          <tr><td style="height: 6px; background: linear-gradient(90deg, #00D066 0%, #059669 100%);"></td></tr>
+          <tr>
+            <td style="padding: 24px 32px; background-color: #0B1120; color: #FFFFFF;">
+              <table role="presentation" width="100%">
+                <tr>
+                  <td>
+                    <div style="font-size: 20px; font-weight: 800; color: #00D066;">🔔 NEW FINANCING APPLICATION</div>
+                    <div style="color: #94A3B8; font-size: 11px; margin-top: 3px;">CALREE Credit &amp; Underwriting Desk Alert</div>
+                  </td>
+                  <td align="right">
+                    <span style="background-color: rgba(0, 208, 102, 0.2); border: 1px solid #00D066; color: #00D066; padding: 6px 12px; border-radius: 9999px; font-size: 11px; font-weight: 800;">
+                      INBOUND LEAD
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 24px 32px;">
+              <h2 style="font-size: 18px; margin: 0 0 8px; color: #0F172A;">Incoming Application from ${escapeHtml(data.applicantName)}</h2>
+              <p style="font-size: 13px; color: #475569; margin: 0 0 20px; line-height: 1.5;">
+                A client has just submitted an auto financing inquiry on the CALREE portal. All details are catalogued below for immediate contact and appraisal.
+              </p>
+
+              <div style="background-color: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 12px; padding: 18px; margin-bottom: 20px;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="6">
+                  <tr>
+                    <td style="font-size: 12px; color: #64748B; font-weight: 700;">Reference Code:</td>
+                    <td align="right" style="font-size: 14px; font-weight: 800; color: #0F172A;">${escapeHtml(data.referenceCode)}</td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 12px; color: #64748B; font-weight: 700;">Applicant:</td>
+                    <td align="right" style="font-size: 13px; font-weight: 700; color: #0F172A;">${escapeHtml(data.applicantName)}</td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 12px; color: #64748B; font-weight: 700;">Phone / WhatsApp:</td>
+                    <td align="right" style="font-size: 13px; font-weight: 800; color: #059669;">
+                      <a href="https://wa.me/254${data.phone.replace(/[^0-9]/g, '').replace(/^0/, '')}" style="color: #059669; text-decoration: none;">${escapeHtml(data.phone)} 📲</a>
+                    </td>
+                  </tr>
+                  ${data.applicantEmail ? `
+                  <tr>
+                    <td style="font-size: 12px; color: #64748B;">Email:</td>
+                    <td align="right" style="font-size: 13px; font-weight: 600; color: #0F172A;">${escapeHtml(data.applicantEmail)}</td>
+                  </tr>` : ''}
+                  <tr>
+                    <td style="font-size: 12px; color: #64748B;">Facility Type:</td>
+                    <td align="right" style="font-size: 13px; font-weight: 700; color: #1D4ED8;">${escapeHtml(data.productType)}</td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 12px; color: #64748B;">Requested Amount:</td>
+                    <td align="right" style="font-size: 16px; font-weight: 800; color: #00D066;">KES ${data.requestedAmount.toLocaleString()}</td>
+                  </tr>
+                  <tr>
+                    <td style="font-size: 12px; color: #64748B;">Tenure:</td>
+                    <td align="right" style="font-size: 13px; font-weight: 600; color: #0F172A;">${data.tenureMonths} Months</td>
+                  </tr>
+                  ${data.vehicleReg ? `
+                  <tr>
+                    <td style="font-size: 12px; color: #64748B;">Vehicle Registration:</td>
+                    <td align="right" style="font-size: 13px; font-weight: 800; color: #B45309;">${escapeHtml(data.vehicleReg)}</td>
+                  </tr>` : ''}
+                  ${data.monthlyInstallment ? `
+                  <tr>
+                    <td style="font-size: 12px; color: #64748B;">Monthly Installment:</td>
+                    <td align="right" style="font-size: 13px; font-weight: 700; color: #0F172A;">KES ${data.monthlyInstallment.toLocaleString()} / mo</td>
+                  </tr>` : ''}
+                </table>
+              </div>
+
+              <div style="text-align: center; margin-top: 24px;">
+                <a href="http://localhost:3000/dashboard/admin" style="display: inline-block; background-color: #00D066; color: #0B1120; font-weight: 800; font-size: 13px; padding: 12px 28px; border-radius: 9999px; text-decoration: none; margin-right: 8px;">
+                  Open Admin Command Center
+                </a>
+              </div>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding: 16px 32px; background-color: #F1F5F9; text-align: center; font-size: 11px; color: #64748B; border-top: 1px solid #E2E8F0;">
+              CALREE Internal Alert &bull; Automated Dispatch
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
+  `;
+}
+
 export async function sendFinanceApplicationEmail(data: FinanceEmailData): Promise<EmailSendResult> {
   const html = generateFinanceConfirmationHtml(data);
   const subject = `Financing Application Received [${data.referenceCode}] - CALREE Auto Finance`;
   const text = `CALREE Finance Application ${data.referenceCode}\nApplicant: ${data.applicantName}\nFacility: ${data.productType}\nAmount: KES ${data.requestedAmount.toLocaleString()}\nHelpline: +254 702 420 404`;
 
-  return sendCalreeEmail({
-    to: data.applicantEmail,
-    subject,
-    html,
-    text,
-    category: 'FINANCE_APPLICATION',
+  // 1. Send confirmation to applicant (if email provided)
+  let clientResult: EmailSendResult = { success: true };
+  if (data.applicantEmail && data.applicantEmail.includes('@')) {
+    clientResult = await sendCalreeEmail({
+      to: data.applicantEmail,
+      subject,
+      html,
+      text,
+      category: 'FINANCE_APPLICATION',
+    });
+  }
+
+  // 2. ALWAYS dispatch an alert to the CALREE Admin inbox (paulcalif13@gmail.com) so the admin receives notification!
+  const adminEmail = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.SMTP_USER || 'paulcalif13@gmail.com';
+  const adminSubject = `🔔 [NEW APPLICATION] Auto Finance: ${data.applicantName} - KES ${data.requestedAmount.toLocaleString()} (${data.vehicleReg || 'Vehicle'}) [${data.referenceCode}]`;
+  const adminHtml = generateAdminFinanceAlertHtml(data);
+  const adminText = `New Financing Application Received!\n\nReference: ${data.referenceCode}\nApplicant: ${data.applicantName}\nPhone: ${data.phone}\nEmail: ${data.applicantEmail || 'N/A'}\nFacility: ${data.productType}\nAmount: KES ${data.requestedAmount.toLocaleString()}\nTenure: ${data.tenureMonths} Months\nVehicle: ${data.vehicleReg || 'N/A'}\n\nReview in Admin Command Center: http://localhost:3000/dashboard/admin`;
+
+  await sendCalreeEmail({
+    to: adminEmail,
+    subject: adminSubject,
+    html: adminHtml,
+    text: adminText,
+    category: 'ADMIN_FINANCE_ALERT',
   });
+
+  return clientResult;
 }
 
 // ============================================================================
