@@ -224,12 +224,14 @@ export async function POST(request: Request) {
     }
 
     // Pre-composed WhatsApp confirmation message for the applicant
+    const facilityDisplay = (productType || 'PARTS_FINANCE').replace(/_/g, ' ');
     const whatsappMessage = encodeURIComponent(
       `Habari CALREE, I have submitted a Financing Application.\n\n` +
       `*Reference Code:* ${referenceCode}\n` +
       `*Applicant:* ${applicantName}\n` +
       `*Phone:* ${phone}\n` +
       (cleanEmail ? `*Email:* ${cleanEmail}\n` : '') +
+      `*Facility:* ${facilityDisplay}\n` +
       `*Amount:* KES ${Number(requestedAmount).toLocaleString()}\n` +
       `*Vehicle:* ${vehicleData?.registrationNumber || 'Pending'} (${vehicleData?.makeModel || 'N/A'})\n\n` +
       `Please verify and guide on the next steps.`

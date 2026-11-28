@@ -129,6 +129,7 @@ export default function FinanceHub() {
           `*Reference Code:* ${code}\n` +
           `*Applicant:* ${formData.applicantName}\n` +
           `*Phone:* ${formData.phone}\n` +
+          `*Facility:* ${selectedProduct.name}\n` +
           `*Amount:* KES ${amount.toLocaleString()}\n` +
           `*Vehicle:* ${formData.vehicleReg.toUpperCase()}\n\n` +
           `Please verify and guide on the next steps.`
@@ -146,6 +147,7 @@ export default function FinanceHub() {
         `*Reference Code:* ${fallbackCode}\n` +
         `*Applicant:* ${formData.applicantName}\n` +
         `*Phone:* ${formData.phone}\n` +
+        `*Facility:* ${selectedProduct.name}\n` +
         `*Amount:* KES ${amount.toLocaleString()}\n` +
         `*Vehicle:* ${formData.vehicleReg.toUpperCase()}\n\n` +
         `Please verify and guide on the next steps.`
