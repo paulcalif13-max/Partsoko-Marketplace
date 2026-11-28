@@ -89,3 +89,49 @@ export const getMyFinanceApplications = async (req: AuthRequest, res: Response) 
     res.status(500).json({ message: 'Failed to fetch finance applications' });
   }
 };
+
+// @desc    Get all financing applications (for Admin Command Center)
+// @route   GET /api/finance or GET /api/finance/all
+// @access  Public / Admin
+export const getAllFinanceApplications = async (req: Request, res: Response) => {
+  try {
+    const apps = await prisma.financeApplication.findMany({
+      orderBy: { createdAt: 'desc' }
+    });
+    res.json({
+      success: true,
+      total: apps.length,
+      applications: apps
+    });
+  } catch (error) {
+    console.error('Error fetching finance applications:', error);
+    res.status(500).json({ message: 'Failed to fetch finance applications' });
+  }
+};
+
+// @desc    Update finance application status & partner notes
+// @route   PUT /api/finance/:id
+// @access  Public / Admin
+export const updateFinanceApplicationStatus = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { status, partnerNotes } = req.body;
+
+    const updated = await prisma.financeApplication.update({
+      where: { id },
+      data: {
+        ...(status && { status }),
+        ...(partnerNotes !== undefined && { partnerNotes })
+      }
+    });
+
+    res.json({
+      success: true,
+      application: updated
+    });
+  } catch (error) {
+    console.error('Error updating finance application:', error);
+    res.status(500).json({ message: 'Failed to update finance application' });
+  }
+};
+

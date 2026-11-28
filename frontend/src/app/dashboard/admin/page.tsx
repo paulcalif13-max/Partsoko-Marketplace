@@ -16,10 +16,47 @@ interface ImportDeskItem {
   totalQuoted?: number;
 }
 
+interface FinanceDeskItem {
+  id: string;
+  referenceCode: string;
+  applicantName: string;
+  phone: string;
+  email?: string | null;
+  productType: string;
+  requestedAmount: number;
+  tenureMonths: number;
+  vehicleData?: {
+    registrationNumber?: string;
+    makeModel?: string;
+    year?: number;
+    employmentStatus?: string;
+    monthlyIncome?: number;
+  };
+  status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'DISBURSED';
+  partnerNotes?: string;
+  createdAt: string;
+}
+
 export default function AdminDashboard() {
   const [commission, setCommission] = useState(5.0);
   const [tax, setTax] = useState(16.0);
   const [saveMessage, setSaveMessage] = useState('');
+
+  // Finance Desk state
+  const [financeApplications, setFinanceApplications] = useState<FinanceDeskItem[]>([]);
+  const [isUpdatingFinance, setIsUpdatingFinance] = useState(false);
+  const [isManualAppModalOpen, setIsManualAppModalOpen] = useState(false);
+  const [manualAppData, setManualAppData] = useState({
+    applicantName: '',
+    phone: '',
+    email: '',
+    productType: 'PARTS_FINANCE',
+    requestedAmount: '',
+    tenureMonths: '12',
+    registrationNumber: '',
+    makeModel: '',
+    notes: '',
+  });
 
   // Sourcing Desk state
   const [importRequests, setImportRequests] = useState<ImportDeskItem[]>([
@@ -99,6 +136,17 @@ export default function AdminDashboard() {
     return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
   };
 
+  const formatWhatsAppFinanceUrl = (phone: string, applicant: string, refCode: string, amount: number, vehicle?: string) => {
+    let cleanPhone = (phone || '').replace(/[^0-9]/g, '');
+    if (cleanPhone.startsWith('0')) {
+      cleanPhone = '254' + cleanPhone.slice(1);
+    } else if (!cleanPhone.startsWith('254') && cleanPhone.length === 9) {
+      cleanPhone = '254' + cleanPhone;
+    }
+    const message = `Hello ${applicant || 'Valued Client'},\n\nThis is CALREE Auto Finance Concierge regarding your application *${refCode}* for *${vehicle || 'Vehicle'}* in the amount of *KES ${Number(amount).toLocaleString()}*.\n\nWe have received your application and would like to guide you through the verification, vehicle appraisal, and approval process.\n\nPlease share:\n1. Copy of National ID & KRA PIN\n2. Logbook copy or Vehicle Photos\n3. 6-Month Bank / M-Pesa Statement\n\nCALREE Credit Operations Team\nHotline: +254 702 420 404`;
+    return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+  };
+
   useEffect(() => {
     // Load current settings from backend
     fetch('/api/admin/settings')
@@ -119,6 +167,16 @@ export default function AdminDashboard() {
       })
       .catch(() => {});
 
+    // Load live financing applications
+    fetch('/api/finance/apply')
+      .then(res => res.json())
+      .then(data => {
+        if (data.applications && Array.isArray(data.applications)) {
+          setFinanceApplications(data.applications);
+        }
+      })
+      .catch(() => {});
+
     // Load reported bugs and issue tickets
     fetch('/api/bugs/report')
       .then(res => res.json())
@@ -127,6 +185,68 @@ export default function AdminDashboard() {
       })
       .catch(() => {});
   }, []);
+
+  const handleUpdateFinanceStatus = async (appId: string, newStatus: string, notes?: string) => {
+    setIsUpdatingFinance(true);
+    try {
+      const res = await fetch('/api/finance/apply', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: appId, status: newStatus, partnerNotes: notes })
+      });
+      const data = await res.json();
+      if (data.success) {
+        setFinanceApplications(prev => prev.map(a => a.id === appId ? { ...a, status: newStatus as any, ...(notes !== undefined && { partnerNotes: notes }) } : a));
+        setActionNotice(`Finance application ${appId} updated to ${newStatus}! ✓`);
+      }
+    } catch (err) {
+      console.error('Failed to update finance application:', err);
+    } finally {
+      setIsUpdatingFinance(false);
+    }
+  };
+
+  const handleCreateManualApp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await fetch('/api/finance/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          applicantName: manualAppData.applicantName,
+          phone: manualAppData.phone,
+          email: manualAppData.email,
+          productType: manualAppData.productType,
+          requestedAmount: Number(manualAppData.requestedAmount),
+          tenureMonths: Number(manualAppData.tenureMonths),
+          vehicleData: {
+            registrationNumber: manualAppData.registrationNumber,
+            makeModel: manualAppData.makeModel,
+          },
+          notes: manualAppData.notes,
+        })
+      });
+      const data = await res.json();
+      if (data.success && data.application) {
+        setFinanceApplications(prev => [data.application, ...prev]);
+        setIsManualAppModalOpen(false);
+        setActionNotice(`Financing application ${data.referenceCode} logged successfully! ✓`);
+        setManualAppData({
+          applicantName: '',
+          phone: '',
+          email: '',
+          productType: 'PARTS_FINANCE',
+          requestedAmount: '',
+          tenureMonths: '12',
+          registrationNumber: '',
+          makeModel: '',
+          notes: '',
+        });
+      }
+    } catch (err) {
+      console.error('Failed to create manual finance app:', err);
+    }
+  };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -424,7 +544,7 @@ export default function AdminDashboard() {
       )}
 
       {/* Stats Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
           <p className="text-xs text-gray-500 font-semibold">Active Sellers</p>
           <p className="text-2xl font-black text-brandDark mt-1">42</p>
@@ -436,6 +556,13 @@ export default function AdminDashboard() {
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
           <p className="text-xs text-gray-500 font-semibold">Import Quoting Desk</p>
           <p className="text-2xl font-black text-yellow-600 mt-1">{importRequests.filter(r => r.status === 'RECEIVED').length} Pending</p>
+        </div>
+        <div className="bg-white p-5 rounded-2xl shadow-sm border border-emerald-200 ring-2 ring-emerald-500/20">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-emerald-800 font-bold">Auto Finance Desk</p>
+            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+          </div>
+          <p className="text-2xl font-black text-emerald-700 mt-1">{financeApplications.filter(f => f.status === 'SUBMITTED').length} Inbound</p>
         </div>
         <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-100">
           <p className="text-xs text-gray-500 font-semibold">Platform GMV (KES)</p>
@@ -522,6 +649,153 @@ export default function AdminDashboard() {
                   </div>
                 </div>
               ))}
+            </div>
+          </div>
+
+          {/* Automotive & Parts Financing Desk */}
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-emerald-700 text-white font-black flex items-center justify-center text-sm shadow-xs">
+                  💳
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-brandDark">Automotive &amp; Parts Financing Desk</h2>
+                  <p className="text-xs text-gray-500">Logbook, Commercial Fleet, Major Repair &amp; Parts Facility Inquiries</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full">
+                  {financeApplications.filter(f => f.status === 'SUBMITTED').length} Inbound Inquiries
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsManualAppModalOpen(true)}
+                  className="bg-brandDark text-white px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-gray-800 transition shadow-xs flex items-center gap-1"
+                >
+                  <span>+ Log Application</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="divide-y divide-gray-100">
+              {financeApplications.length === 0 ? (
+                <div className="p-8 text-center text-xs text-gray-400">
+                  No active financing applications. Inquiries submitted from /services/finance appear here in real-time.
+                </div>
+              ) : (
+                financeApplications.map((app) => (
+                  <div key={app.id} className="p-6 hover:bg-gray-50/50 transition">
+                    <div className="flex flex-col sm:flex-row justify-between items-start mb-3 gap-2">
+                      <div>
+                        <div className="flex items-center space-x-2 flex-wrap gap-1">
+                          <span className="font-mono text-xs font-bold bg-slate-900 text-calreeGreen px-2 py-0.5 rounded shadow-xs">
+                            {app.referenceCode || `FIN-${app.id.substring(0, 6).toUpperCase()}`}
+                          </span>
+                          <h3 className="font-extrabold text-sm text-brandDark">{app.applicantName}</h3>
+                          <a href={`tel:${app.phone}`} className="text-xs text-emerald-700 font-bold hover:underline">
+                            ({app.phone})
+                          </a>
+                        </div>
+                        {app.email && (
+                          <p className="text-[11px] text-gray-500 mt-0.5">
+                            Email: <span className="font-mono text-gray-700">{app.email}</span>
+                          </p>
+                        )}
+                        <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                          <span className="text-[10px] font-bold bg-gray-100 text-gray-700 px-2 py-0.5 rounded uppercase tracking-wider">
+                            {app.productType.replace(/_/g, ' ')}
+                          </span>
+                          {app.vehicleData?.registrationNumber && (
+                            <span className="text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded">
+                              🚗 {app.vehicleData.registrationNumber} {app.vehicleData.makeModel ? `• ${app.vehicleData.makeModel}` : ''}
+                            </span>
+                          )}
+                          <span className="text-[10px] text-gray-400">
+                            Tenure: {app.tenureMonths} Mo
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col items-end gap-1">
+                        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${
+                          app.status === 'SUBMITTED' ? 'bg-amber-100 text-amber-800' :
+                          app.status === 'UNDER_REVIEW' ? 'bg-blue-100 text-blue-800' :
+                          app.status === 'APPROVED' ? 'bg-emerald-100 text-emerald-800' :
+                          app.status === 'DISBURSED' ? 'bg-purple-100 text-purple-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {app.status}
+                        </span>
+                        <span className="text-[10px] text-gray-400">
+                          {new Date(app.createdAt).toLocaleDateString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="bg-emerald-50/70 border border-emerald-100 p-3.5 rounded-xl mb-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 text-xs">
+                      <div>
+                        <span className="text-emerald-900 font-medium">Requested Facility: </span>
+                        <span className="text-base font-black text-emerald-800">KES {Number(app.requestedAmount).toLocaleString()}</span>
+                        {app.vehicleData?.monthlyIncome && (
+                          <span className="text-[11px] text-gray-500 ml-2">(Declared Income: KES {Number(app.vehicleData.monthlyIncome).toLocaleString()}/mo)</span>
+                        )}
+                      </div>
+                      <div className="text-[11px] font-bold text-gray-600">
+                        Est. Installment: ~KES {Math.round(app.requestedAmount / (app.tenureMonths || 12) * 1.15).toLocaleString()} /mo
+                      </div>
+                    </div>
+
+                    {app.partnerNotes && (
+                      <div className="bg-gray-50 p-2.5 rounded-lg text-xs text-gray-600 mb-3 border border-gray-100 italic">
+                        &ldquo;{app.partnerNotes}&rdquo;
+                      </div>
+                    )}
+
+                    <div className="flex justify-between items-center pt-2 border-t border-gray-100 flex-wrap gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="text-[11px] text-gray-400 font-medium mr-1">Status:</span>
+                        <select
+                          disabled={isUpdatingFinance}
+                          value={app.status}
+                          onChange={(e) => handleUpdateFinanceStatus(app.id, e.target.value)}
+                          className="text-xs font-bold bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 outline-none text-slate-800"
+                        >
+                          <option value="SUBMITTED">SUBMITTED</option>
+                          <option value="UNDER_REVIEW">UNDER_REVIEW</option>
+                          <option value="APPROVED">APPROVED</option>
+                          <option value="DISBURSED">DISBURSED</option>
+                          <option value="REJECTED">REJECTED</option>
+                        </select>
+                      </div>
+
+                      <div className="flex items-center space-x-2 flex-wrap gap-2">
+                        <a
+                          href={formatWhatsAppFinanceUrl(
+                            app.phone,
+                            app.applicantName,
+                            app.referenceCode,
+                            app.requestedAmount,
+                            `${app.vehicleData?.registrationNumber || ''} ${app.vehicleData?.makeModel || ''}`
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-emerald-700 transition shadow-sm flex items-center gap-1.5"
+                          title="Open WhatsApp chat with pre-filled message"
+                        >
+                          <span>📲 Reply on WhatsApp</span>
+                        </a>
+                        <a
+                          href={`tel:${app.phone}`}
+                          className="bg-gray-100 text-gray-800 px-3 py-1.5 rounded-xl text-xs font-bold hover:bg-gray-200 transition"
+                        >
+                          📞 Call
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
           </div>
 
@@ -880,6 +1154,142 @@ export default function AdminDashboard() {
                 className="w-full h-full bg-white rounded-xl shadow-inner border border-gray-200"
               />
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manual Financing Application Modal */}
+      {isManualAppModalOpen && (
+        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4 backdrop-blur-xs animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden border border-gray-100">
+            <div className="bg-slate-950 px-6 py-4 flex justify-between items-center text-white border-b border-gray-800">
+              <div>
+                <h3 className="font-extrabold text-base">Log Inbound Financing Inquiry</h3>
+                <p className="text-xs text-gray-400">Record direct WhatsApp, call, or office walk-in application</p>
+              </div>
+              <button onClick={() => setIsManualAppModalOpen(false)} className="text-gray-400 hover:text-white text-lg font-bold">✕</button>
+            </div>
+
+            <form onSubmit={handleCreateManualApp} className="p-6 space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Applicant Name *</label>
+                  <input
+                    required
+                    type="text"
+                    value={manualAppData.applicantName}
+                    onChange={e => setManualAppData({ ...manualAppData, applicantName: e.target.value })}
+                    placeholder="e.g. Kevine Simbis"
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-brandDark outline-none focus:ring-1 focus:ring-calreeGreen"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Phone / WhatsApp *</label>
+                  <input
+                    required
+                    type="text"
+                    value={manualAppData.phone}
+                    onChange={e => setManualAppData({ ...manualAppData, phone: e.target.value })}
+                    placeholder="e.g. 0721861278"
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-brandDark outline-none focus:ring-1 focus:ring-calreeGreen"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Applicant Email</label>
+                  <input
+                    type="email"
+                    value={manualAppData.email}
+                    onChange={e => setManualAppData({ ...manualAppData, email: e.target.value })}
+                    placeholder="e.g. simbikev@gmail.com"
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium text-brandDark outline-none focus:ring-1 focus:ring-calreeGreen"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Facility Type</label>
+                  <select
+                    value={manualAppData.productType}
+                    onChange={e => setManualAppData({ ...manualAppData, productType: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-brandDark outline-none focus:ring-1 focus:ring-calreeGreen"
+                  >
+                    <option value="PARTS_FINANCE">Parts Financing</option>
+                    <option value="LOGBOOK_FINANCING">Logbook Loan</option>
+                    <option value="IMPORT_FINANCING">Global Import Financing</option>
+                    <option value="REPAIR_FINANCE">Major Auto Repair Facility</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Amount Requested (KES) *</label>
+                  <input
+                    required
+                    type="number"
+                    value={manualAppData.requestedAmount}
+                    onChange={e => setManualAppData({ ...manualAppData, requestedAmount: e.target.value })}
+                    placeholder="e.g. 200000"
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-brandDark outline-none focus:ring-1 focus:ring-calreeGreen"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Tenure (Months)</label>
+                  <select
+                    value={manualAppData.tenureMonths}
+                    onChange={e => setManualAppData({ ...manualAppData, tenureMonths: e.target.value })}
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-brandDark outline-none focus:ring-1 focus:ring-calreeGreen"
+                  >
+                    <option value="3">3 Months</option>
+                    <option value="6">6 Months</option>
+                    <option value="12">12 Months</option>
+                    <option value="24">24 Months</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Vehicle Plate #</label>
+                  <input
+                    type="text"
+                    value={manualAppData.registrationNumber}
+                    onChange={e => setManualAppData({ ...manualAppData, registrationNumber: e.target.value.toUpperCase() })}
+                    placeholder="e.g. KCC584B"
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-brandDark uppercase outline-none focus:ring-1 focus:ring-calreeGreen"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 mb-1">Make &amp; Model</label>
+                  <input
+                    type="text"
+                    value={manualAppData.makeModel}
+                    onChange={e => setManualAppData({ ...manualAppData, makeModel: e.target.value })}
+                    placeholder="e.g. Toyota Hiace"
+                    className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-medium text-brandDark outline-none focus:ring-1 focus:ring-calreeGreen"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-gray-700 mb-1">Notes / Verification Details</label>
+                <textarea
+                  rows={2}
+                  value={manualAppData.notes}
+                  onChange={e => setManualAppData({ ...manualAppData, notes: e.target.value })}
+                  placeholder="e.g. Reached out on WhatsApp with Ref FIN-BYMHP3..."
+                  className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs text-brandDark outline-none focus:ring-1 focus:ring-calreeGreen"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full bg-calreeGreen text-slate-950 py-3 rounded-xl font-black text-xs hover:bg-emerald-400 transition shadow-sm active:scale-95"
+              >
+                Save &amp; Register Inbound Application
+              </button>
+            </form>
           </div>
         </div>
       )}
