@@ -1,0 +1,118 @@
+[
+  {
+    "id": "eb9a68f4-2429-41e3-bc2f-b0b0501c4bc8",
+    "referenceCode": "FIN-BYMHP3",
+    "applicantName": "Kevine Simbis",
+    "phone": "0721861278",
+    "email": "simbikev@gmail.com",
+    "productType": "PARTS_FINANCE",
+    "requestedAmount": 200000,
+    "tenureMonths": 12,
+    "vehicleData": {
+      "registrationNumber": "KCC584B",
+      "makeModel": "Toyota Hiace",
+      "year": 2017,
+      "employmentStatus": "Commercial / Operator",
+      "monthlyIncome": 160000
+    },
+    "status": "SUBMITTED",
+    "partnerNotes": "Applicant confirmed via WhatsApp with ref FIN-BYMHP3. Hiace vehicle inspection pending.",
+    "createdAt": "2026-11-28T16:07:17.590Z"
+  },
+  {
+    "id": "c2d93cdf-bef5-4c03-a233-18a8a2ba27e5",
+    "referenceCode": "FIN-C2D93C",
+    "applicantName": "David Mwangi",
+    "phone": "0712345678",
+    "email": "david@example.com",
+    "productType": "LOGBOOK_FINANCING",
+    "requestedAmount": 150000,
+    "tenureMonths": 12,
+    "vehicleData": {
+      "registrationNumber": "KDG 123A",
+      "makeModel": "Toyota Prado",
+      "year": 2018,
+      "employmentStatus": "Employed",
+      "monthlyIncome": 180000
+    },
+    "status": "UNDER_REVIEW",
+    "partnerNotes": "Logbook valuation in progress.",
+    "createdAt": "2026-11-16T17:33:18.990Z"
+  },
+  {
+    "id": "66c796d3-b518-4c80-b350-9b29d6e4d33a",
+    "referenceCode": "FIN-66C796",
+    "applicantName": "John Mwangi",
+    "phone": "0702420404",
+    "email": "mwangi@gmail.com",
+    "productType": "REPAIR_FINANCE",
+    "requestedAmount": 75000,
+    "tenureMonths": 12,
+    "vehicleData": {
+      "registrationNumber": "KDZ 559C",
+      "makeModel": "Discovery 4",
+      "year": 2017,
+      "employmentStatus": "Employed",
+      "monthlyIncome": 120000
+    },
+    "status": "APPROVED",
+    "partnerNotes": "Garage repair estimate verified.",
+    "createdAt": "2026-10-29T15:15:04.767Z"
+  },
+  {
+    "id": "1e0d7782-88c6-4f21-a55f-7b4e28ba701e",
+    "referenceCode": "FIN-1E0D77",
+    "applicantName": "Test Applicant",
+    "phone": "0702420404",
+    "email": "applicant@test.com",
+    "productType": "PARTS_FINANCE",
+    "requestedAmount": 75000,
+    "tenureMonths": 6,
+    "vehicleData": {
+      "year": 2016,
+      "makeModel": "Toyota Fielder",
+      "registrationNumber": "KDA 001A"
+    },
+    "status": "SUBMITTED",
+    "partnerNotes": "",
+    "createdAt": "2026-11-16T17:42:51.975Z"
+  },
+  {
+    "id": "6751e031-fbe3-44f4-a301-8d0a128cf5d1",
+    "referenceCode": "FIN-6751E0",
+    "applicantName": "Test Applicant",
+    "phone": "0702420404",
+    "email": "applicant@test.com",
+    "productType": "PARTS_FINANCE",
+    "requestedAmount": 75000,
+    "tenureMonths": 6,
+    "vehicleData": {
+      "year": 2016,
+      "makeModel": "Toyota Fielder",
+      "registrationNumber": "KDA 001A"
+    },
+    "status": "SUBMITTED",
+    "partnerNotes": "",
+    "createdAt": "2026-11-16T17:34:09.641Z"
+  },
+  {
+    "id": "46044beb-9f9e-48a4-acc1-603f99e92b98",
+    "referenceCode": "FIN-46044B",
+    "applicantName": "ff",
+    "phone": "00",
+    "email": "gf@gmail.com",
+    "productType": "PARTS",
+    "requestedAmount": 75000,
+    "tenureMonths": 12,
+    "vehicleData": {
+      "year": 2017,
+      "makeModel": " hg",
+      "monthlyIncome": 120000,
+      "employmentStatus": "Employed",
+      "registrationNumber": "KCZ"
+    },
+    "status": "SUBMITTED",
+    "partnerNotes": "",
+    "createdAt": "2026-10-19T23:05:20.839Z"
+  }
+]
