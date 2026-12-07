@@ -202,6 +202,8 @@ model FinanceApplication {
   vehicleData     Json?
   status          String   @default("SUBMITTED") // SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, DISBURSED
   partnerNotes    String?
+  consentAt       DateTime? // consent to share with partner lenders
+  consentVersion  String?   // privacy policy version accepted
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }

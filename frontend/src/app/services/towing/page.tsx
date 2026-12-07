@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import ConsentCheckbox from '@/components/ConsentCheckbox';
+import { buildConsent } from '@/lib/privacy';
 
 const MOCK_PROVIDERS = [
   { id: 1, name: 'Rapid Response Recovery', rating: 4.8, reviews: 124, eta: '15 mins', basePrice: 4500, features: ['Flatbed', '24/7 Service'] },
@@ -10,6 +12,7 @@ const MOCK_PROVIDERS = [
 
 export default function TowingService() {
   const [step, setStep] = useState(1);
+  const [consent, setConsent] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -42,7 +45,8 @@ export default function TowingService() {
           destination: formData.destination,
           vehicleReg: formData.vehicleId,
           providerName: provider.name,
-          fare: provider.basePrice
+          fare: provider.basePrice,
+          consent: buildConsent()
         })
       });
       const data = await res.json();
@@ -109,7 +113,13 @@ export default function TowingService() {
                 </div>
               </div>
 
-              <button type="submit" className="w-full bg-primary text-white py-4 rounded-md font-bold text-lg hover:bg-blue-700 transition shadow-lg">
+              <ConsentCheckbox
+                checked={consent}
+                onChange={setConsent}
+                purpose="arrange my towing, and share my name, phone number and pickup location with the towing provider I choose"
+              />
+
+              <button type="submit" disabled={!consent} className="w-full bg-primary text-white py-4 rounded-md font-bold text-lg hover:bg-blue-700 transition shadow-lg disabled:opacity-50">
                 Find Available Providers
               </button>
             </form>

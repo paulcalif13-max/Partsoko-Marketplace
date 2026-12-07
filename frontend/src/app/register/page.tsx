@@ -26,7 +26,7 @@ export default function Register() {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, role, phone }),
+        body: JSON.stringify({ name, email, password, role, phone, consent: privacyAccepted }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -67,13 +67,13 @@ export default function Register() {
             <div className="flex items-center">
               <input id="terms" type="checkbox" required checked={termsAccepted} onChange={(e) => setTermsAccepted(e.target.checked)} className="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded cursor-pointer" />
               <label htmlFor="terms" className="ml-2 block text-sm text-gray-900 cursor-pointer">
-                I agree to the <a href="#" className="text-primary hover:underline">Terms and Conditions</a>
+                I agree to the <a href="/terms" target="_blank" className="text-primary hover:underline">Terms and Conditions</a>
               </label>
             </div>
             <div className="flex items-center">
               <input id="privacy" type="checkbox" required checked={privacyAccepted} onChange={(e) => setPrivacyAccepted(e.target.checked)} className="h-4 w-4 text-primary focus:ring-primary border-gray-300 rounded cursor-pointer" />
               <label htmlFor="privacy" className="ml-2 block text-sm text-gray-900 cursor-pointer">
-                I agree to the <a href="#" className="text-primary hover:underline">Privacy Policy</a>
+                I have read the <a href="/privacy" target="_blank" className="text-primary hover:underline">Privacy Policy</a> and agree that PARTSOKO may use my details to create and manage my account
               </label>
             </div>
           </div>

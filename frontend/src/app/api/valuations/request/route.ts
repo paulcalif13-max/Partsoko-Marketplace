@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
+import { hasValidConsent } from '@/lib/privacy';
 import { sendValuationConfirmationEmail } from '@/lib/emailService';
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    if (!hasValidConsent(body)) {
+      return NextResponse.json({ message: 'Consent to the Privacy Policy is required.' }, { status: 400 });
+    }
     const {
       ownerName,
       customerName,
