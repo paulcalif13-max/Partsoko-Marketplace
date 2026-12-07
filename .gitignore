@@ -32,3 +32,9 @@ yarn-error.log*
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Personal data — never commit (Data Protection Act, 2019)
+frontend/src/data/*.json
+*.sqlite
+*.db
+uploads/
