@@ -152,6 +152,7 @@ export default function RootLayout({
                   <li><a href="/contact" className="hover:text-white transition">Contact & Customer Support</a></li>
                   <li><a href="/terms" className="hover:text-white transition">Terms & Conditions</a></li>
                   <li><a href="/privacy" className="hover:text-white transition">Privacy Policy</a></li>
+                  <li><a href="/privacy/request" className="hover:text-white transition">Privacy Requests</a></li>
                 </ul>
 
                 <h4 className="text-xs font-bold text-gray-200 uppercase tracking-wider mb-2">Stay Updated</h4>

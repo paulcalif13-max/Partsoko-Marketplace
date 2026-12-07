@@ -21,7 +21,8 @@ export const submitFinanceApplication = async (req: Request, res: Response) => {
       amountRequested,
       tenureMonths,
       vehicleData,
-      userId
+      userId,
+      consent
     } = req.body;
 
     const applicant = (applicantName || fullName || name || '').trim();
@@ -31,6 +32,10 @@ export const submitFinanceApplication = async (req: Request, res: Response) => {
 
     if (!applicant || !contactPhone || !reqAmount || isNaN(reqAmount)) {
       return res.status(400).json({ message: 'Missing required financing application details (name, phone, amount)' });
+    }
+
+    if (!consent || consent.accepted !== true || !consent.version) {
+      return res.status(400).json({ message: 'Consent to share your application with partner lenders is required.' });
     }
 
     const application = await prisma.financeApplication.create({
@@ -43,6 +48,8 @@ export const submitFinanceApplication = async (req: Request, res: Response) => {
         tenureMonths: tenureMonths ? Number(tenureMonths) : 12,
         vehicleData: vehicleData || null,
         userId: userId || null,
+        consentAt: new Date(),
+        consentVersion: String(consent.version),
         status: 'SUBMITTED'
       }
     });

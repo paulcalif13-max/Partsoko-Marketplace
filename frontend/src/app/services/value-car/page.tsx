@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import ConsentCheckbox from '@/components/ConsentCheckbox';
+import { buildConsent } from '@/lib/privacy';
 
 export default function ValueCar() {
   const [vehicleReg, setVehicleReg] = useState('');
@@ -14,6 +16,7 @@ export default function ValueCar() {
   const [customerEmail, setCustomerEmail] = useState('');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [refCode, setRefCode] = useState('');
 
@@ -35,6 +38,7 @@ export default function ValueCar() {
           customerName,
           customerPhone,
           customerEmail,
+          consent: buildConsent(),
         })
       });
 
@@ -204,9 +208,15 @@ export default function ValueCar() {
                 </div>
               </div>
 
+              <ConsentCheckbox
+                checked={consent}
+                onChange={setConsent}
+                purpose="arrange my vehicle valuation and share the vehicle details with the assigned valuer"
+              />
+
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || !consent}
                 className="w-full bg-brandDark text-white py-3 rounded-xl font-bold text-sm hover:bg-brandRed transition shadow-sm mt-4 disabled:opacity-50"
               >
                 {isSubmitting ? 'Booking Valuation...' : 'Schedule Official Valuation'}

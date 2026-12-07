@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import ConsentCheckbox from '@/components/ConsentCheckbox';
+import { buildConsent } from '@/lib/privacy';
 
 export default function ImportQuotePage() {
   const [url, setUrl] = useState('');
@@ -13,6 +15,7 @@ export default function ImportQuotePage() {
   const [customerPhone, setCustomerPhone] = useState('0702420404');
 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [referenceCode, setReferenceCode] = useState('');
   const [whatsappUrl, setWhatsappUrl] = useState('');
@@ -34,7 +37,8 @@ export default function ImportQuotePage() {
           notes,
           customerName,
           customerEmail,
-          customerPhone
+          customerPhone,
+          consent: buildConsent()
         })
       });
 
@@ -205,10 +209,16 @@ export default function ImportQuotePage() {
                 ></textarea>
               </div>
 
+              <ConsentCheckbox
+                checked={consent}
+                onChange={setConsent}
+                purpose="prepare my import quote and contact me about it"
+              />
+
               <div className="pt-4">
                 <button 
                   type="submit" 
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || !consent}
                   className="w-full bg-calreeGreen text-slate-950 py-4 rounded-xl font-black text-base shadow-soft hover:shadow-hover hover:bg-emerald-400 transition flex justify-center items-center disabled:opacity-70"
                 >
                   {isSubmitting ? (

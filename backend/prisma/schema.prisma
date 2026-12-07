@@ -44,6 +44,8 @@ model User {
   status    String   @default("PENDING") // PENDING, ACTIVE, SUSPENDED
   documents String[] // Array of document URLs for verification
   phone     String?
+  consentAt      DateTime? // when the user accepted the Privacy Policy
+  consentVersion String?   // which policy version they accepted
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -200,6 +202,8 @@ model FinanceApplication {
   vehicleData     Json?
   status          String   @default("SUBMITTED") // SUBMITTED, UNDER_REVIEW, APPROVED, REJECTED, DISBURSED
   partnerNotes    String?
+  consentAt       DateTime? // consent to share with partner lenders
+  consentVersion  String?   // privacy policy version accepted
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 }

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import ConsentCheckbox from '@/components/ConsentCheckbox';
+import { buildConsent } from '@/lib/privacy';
 
 const PRODUCTS = [
   { 
@@ -64,6 +66,7 @@ export default function FinanceHub() {
   });
 
   const [loading, setLoading] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
   const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
@@ -91,9 +94,15 @@ export default function FinanceHub() {
       return;
     }
 
+    if (!consent) {
+      setError('Please tick the consent box to submit your application.');
+      return;
+    }
+
     setLoading(true);
 
     const payload = {
+      consent: buildConsent(),
       applicantName: formData.applicantName,
       phone: formData.phone,
       email: formData.email,
@@ -451,9 +460,12 @@ export default function FinanceHub() {
                   </div>
                 </div>
 
-                <div className="bg-blue-50 p-3.5 rounded-lg border border-blue-200 text-[11px] text-blue-900">
-                  🔒 <strong>Confidentiality Guaranteed:</strong> Your data is protected by the Data Protection Act (Kenya). Only certified partner lenders review your eligibility.
-                </div>
+                <ConsentCheckbox
+                  checked={consent}
+                  onChange={setConsent}
+                  purpose="process my financing application, including my income and vehicle details"
+                  sharing="I understand my application will be shared with partner lenders so they can assess it."
+                />
 
                 <div className="flex justify-between pt-4">
                   <button 
@@ -465,7 +477,7 @@ export default function FinanceHub() {
                   </button>
                   <button 
                     type="submit" 
-                    disabled={loading}
+                    disabled={loading || !consent}
                     className="px-8 py-2.5 bg-calreeGreen text-slate-950 font-black rounded-lg text-sm hover:bg-emerald-400 shadow transition disabled:opacity-50 active:scale-95"
                   >
                     {loading ? 'Submitting Application...' : 'Submit Application Now'}

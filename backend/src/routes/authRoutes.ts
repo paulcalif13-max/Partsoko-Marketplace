@@ -1,9 +1,13 @@
 import express from 'express';
-import { registerUser, loginUser } from '../controllers/authController';
+import { registerUser, loginUser, getMe, exportMyData, deleteMyAccount } from '../controllers/authController';
+import { protect } from '../middleware/authMiddleware';
 
 const router = express.Router();
 
 router.post('/register', registerUser);
 router.post('/login', loginUser);
+router.get('/me', protect, getMe);
+router.get('/me/export', protect, exportMyData);
+router.delete('/me', protect, deleteMyAccount);
 
 export default router;

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { hasValidConsent } from '@/lib/privacy';
 import { sendImportRequestEmail } from '@/lib/emailService';
 
 export interface ImportDeskItem {
@@ -71,6 +72,9 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    if (!hasValidConsent(body)) {
+      return NextResponse.json({ message: 'Consent to the Privacy Policy is required.' }, { status: 400 });
+    }
     const name = body.name || body.customerName || 'Valued Client';
     const phone = body.phone || body.customerPhone;
     const email = body.email || body.customerEmail || '';

@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { NextResponse } from 'next/server';
+import { hasValidConsent } from '@/lib/privacy';
 import { sendFinanceApplicationEmail } from '@/lib/emailService';
 
 export interface FinanceDeskItem {
@@ -21,6 +22,7 @@ export interface FinanceDeskItem {
   };
   status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'DISBURSED';
   partnerNotes?: string;
+  consent?: { accepted: true; version: string; at: string };
   createdAt: string;
 }
 
@@ -176,6 +178,9 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    if (!hasValidConsent(body)) {
+      return NextResponse.json({ message: 'Consent to share your application with partner lenders is required.' }, { status: 400 });
+    }
     const {
       applicantName,
       phone,
@@ -212,6 +217,7 @@ export async function POST(request: Request) {
       vehicleData: vehicleData || {},
       status: 'SUBMITTED',
       partnerNotes: notes || '',
+      consent: body.consent,
       createdAt: new Date().toISOString(),
     };
 
@@ -239,6 +245,7 @@ export async function POST(request: Request) {
           requestedAmount: Number(requestedAmount),
           tenureMonths: tenureMonths ? Number(tenureMonths) : 12,
           vehicleData: vehicleData || null,
+          consent: body.consent,
         }),
         signal: AbortSignal.timeout(2000),
       }).catch(() => {});
