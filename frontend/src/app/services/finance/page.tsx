@@ -13,25 +13,15 @@ const PRODUCTS = [
     defaultAmount: 300000,
     rate: 0.02
   },
-  { 
-    id: 'REPAIR', 
-    name: 'Repair & Overhaul Finance', 
-    desc: 'Finance major mechanical overhauls, gearbox repairs, and bodywork with zero upfront cash stress.', 
-    icon: '🔧',
+  {
+    id: 'CAR_FINANCE',
+    name: 'Car Financing',
+    desc: 'Finance vehicle repairs, genuine spare parts, mechanical overhauls, and essential car expenses with flexible repayment terms.',
+    icon: '🚗',
     min: 20000,
     max: 800000,
     defaultAmount: 120000,
     rate: 0.018
-  },
-  { 
-    id: 'PARTS', 
-    name: 'Spare Parts BNPL', 
-    desc: 'Purchase high-value replacement auto parts and genuine spares today, spread payments up to 12 months.', 
-    icon: '⚙️',
-    min: 15000,
-    max: 500000,
-    defaultAmount: 75000,
-    rate: 0.015
   },
   { 
     id: 'IMPORT', 

@@ -67,6 +67,7 @@ export const initiateMpesaPayment = async (req: Request, res: Response) => {
     const checkoutRequestId = `ws_CO_${Date.now()}_${Math.floor(Math.random() * 1000)}`;
 
     res.json({
+      simulated: true,
       MerchantRequestID: `MR_${Date.now()}`,
       CheckoutRequestID: checkoutRequestId,
       ResponseCode: "0",

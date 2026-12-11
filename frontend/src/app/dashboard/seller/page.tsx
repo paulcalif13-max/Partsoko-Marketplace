@@ -13,8 +13,82 @@ interface PartItem {
   condition: string;
 }
 
+function parseCsvLine(line: string): string[] {
+  const values: string[] = [];
+  let value = '';
+  let inQuotes = false;
+
+  for (let index = 0; index < line.length; index += 1) {
+    const character = line[index];
+    if (character === '"' && line[index + 1] === '"' && inQuotes) {
+      value += '"';
+      index += 1;
+    } else if (character === '"') {
+      inQuotes = !inQuotes;
+    } else if (character === ',' && !inQuotes) {
+      values.push(value.trim());
+      value = '';
+    } else {
+      value += character;
+    }
+  }
+
+  values.push(value.trim());
+  return values;
+}
+
+function parseProductsCsv(csv: string): { products: PartItem[]; errors: string[] } {
+  const lines = csv.split(/\r?\n/).filter(line => line.trim());
+  if (lines.length < 2) {
+    return { products: [], errors: ['The CSV must include a header row and at least one product row.'] };
+  }
+
+  const headers = parseCsvLine(lines[0]).map(header => header.toLowerCase().replace(/[\s_-]+/g, ''));
+  const column = (name: string) => headers.indexOf(name);
+  const errors: string[] = [];
+  const products: PartItem[] = [];
+
+  if (column('name') === -1 || column('price') === -1 || column('stock') === -1) {
+    return {
+      products: [],
+      errors: ['Required columns are missing. Include: name, price, stock, category, brand, partNumber, condition.'],
+    };
+  }
+
+  lines.slice(1).forEach((line, rowIndex) => {
+    const values = parseCsvLine(line);
+    const get = (name: string) => column(name) === -1 ? '' : values[column(name)] || '';
+    const name = get('name');
+    const price = Number(get('price'));
+    const stock = Number(get('stock'));
+
+    if (!name || !Number.isFinite(price) || !Number.isFinite(stock) || price < 0 || stock < 0) {
+      errors.push(`Row ${rowIndex + 2}: name, price, and stock are required and must be valid.`);
+      return;
+    }
+
+    products.push({
+      id: `csv-${Date.now()}-${rowIndex}`,
+      name,
+      category: get('category').toUpperCase() || 'ENGINE',
+      brand: get('brand') || 'OEM',
+      partNumber: get('partnumber'),
+      price,
+      stock,
+      condition: get('condition').toUpperCase() || 'NEW',
+    });
+  });
+
+  return { products, errors };
+}
+
 export default function SellerDashboard() {
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importFileName, setImportFileName] = useState('');
+  const [importPreview, setImportPreview] = useState<PartItem[]>([]);
+  const [importErrors, setImportErrors] = useState<string[]>([]);
+  const [isImporting, setIsImporting] = useState(false);
   const [products, setProducts] = useState<PartItem[]>([
     { id: '1', name: 'Toyota Prado Front Brake Pads', category: 'SUSPENSION', brand: 'Toyota Genuine', partNumber: '04465-60320', price: 12500, stock: 18, condition: 'NEW' },
     { id: '2', name: 'Alternator 12V 150A - Denso', category: 'ELECTRICAL', brand: 'Denso', partNumber: '104210-4820', price: 28000, stock: 6, condition: 'NEW' },
@@ -75,6 +149,61 @@ export default function SellerDashboard() {
 
   const handleToggleOrderStatus = (orderId: string) => {
     setOrders(orders.map(o => o.id === orderId ? { ...o, status: o.status === 'PENDING' ? 'SHIPPED' : 'PENDING' } : o));
+  };
+
+  const handleCsvFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    setImportFileName(file.name);
+    const parsed = parseProductsCsv(await file.text());
+    setImportPreview(parsed.products);
+    setImportErrors(parsed.errors);
+  };
+
+  const handleBulkImport = async () => {
+    if (!importPreview.length || importErrors.length) return;
+
+    setIsImporting(true);
+    const importedProducts: PartItem[] = [];
+
+    try {
+      const storedUser = localStorage.getItem('user');
+      const token = storedUser ? JSON.parse(storedUser).token : '';
+
+      for (const product of importPreview) {
+        const response = await fetch('/api/products', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(product),
+        });
+
+        if (response.ok) importedProducts.push(product);
+      }
+
+      setProducts(current => [...importedProducts, ...current]);
+      setShowImportModal(false);
+      setImportFileName('');
+      setImportPreview([]);
+      setImportErrors([]);
+    } catch (error) {
+      setImportErrors(['The import could not be completed. Check that the frontend is running and try again.']);
+    } finally {
+      setIsImporting(false);
+    }
+  };
+
+  const downloadCsvTemplate = () => {
+    const template = 'name,price,stock,category,brand,partNumber,condition\nToyota Prado Front Brake Pads,12500,18,SUSPENSION,Toyota Genuine,04465-60320,NEW\n';
+    const url = URL.createObjectURL(new Blob([template], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'partsoko-products-template.csv';
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -205,7 +334,11 @@ export default function SellerDashboard() {
             >
               + List New Spare Part
             </button>
-            <button className="w-full mt-2.5 border border-gray-200 text-gray-700 hover:bg-gray-50 font-bold py-2.5 rounded-xl transition text-xs">
+            <button
+              type="button"
+              onClick={() => setShowImportModal(true)}
+              className="w-full mt-2.5 border border-gray-200 text-gray-700 hover:bg-gray-50 font-bold py-2.5 rounded-xl transition text-xs"
+            >
               📄 Bulk Import via CSV
             </button>
           </div>
@@ -223,6 +356,67 @@ export default function SellerDashboard() {
         </div>
 
       </div>
+
+      {/* Bulk CSV Import Modal */}
+      {showImportModal && (
+        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4 backdrop-blur-sm">
+          <div className="bg-white rounded-3xl max-w-2xl w-full shadow-2xl overflow-hidden">
+            <div className="bg-brandDark px-6 py-4 flex justify-between items-center text-white">
+              <div>
+                <h3 className="font-extrabold text-base">Bulk Import Products</h3>
+                <p className="text-xs text-gray-300">Upload a CSV to add multiple parts to your inventory.</p>
+              </div>
+              <button type="button" onClick={() => setShowImportModal(false)} className="text-gray-400 hover:text-white">✕</button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-gray-600">Required columns: <strong>name, price, stock</strong>. Other columns are optional.</p>
+                <button type="button" onClick={downloadCsvTemplate} className="text-xs font-bold text-primary hover:underline">
+                  Download CSV template
+                </button>
+              </div>
+
+              <label className="block border-2 border-dashed border-gray-300 rounded-xl p-6 text-center cursor-pointer hover:border-primary hover:bg-blue-50/30 transition">
+                <input type="file" accept=".csv,text/csv" onChange={handleCsvFile} className="hidden" />
+                <span className="block text-sm font-bold text-brandDark">Choose CSV file</span>
+                <span className="block mt-1 text-xs text-gray-500">{importFileName || 'CSV files only'}</span>
+              </label>
+
+              {importErrors.length > 0 && (
+                <div className="bg-red-50 border border-red-200 rounded-xl p-3 text-xs text-red-700 space-y-1">
+                  {importErrors.map(error => <p key={error}>{error}</p>)}
+                </div>
+              )}
+
+              {importPreview.length > 0 && (
+                <div className="border border-gray-200 rounded-xl overflow-hidden">
+                  <div className="px-4 py-3 bg-gray-50 text-xs font-bold text-brandDark">
+                    Preview: {importPreview.length} product{importPreview.length === 1 ? '' : 's'} ready to import
+                  </div>
+                  <div className="max-h-48 overflow-y-auto divide-y divide-gray-100">
+                    {importPreview.map(product => (
+                      <div key={product.id} className="px-4 py-2 flex justify-between text-xs">
+                        <span className="font-semibold text-brandDark">{product.name}</span>
+                        <span className="text-gray-500">KES {product.price.toLocaleString()} · {product.stock} units</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="button"
+                disabled={!importPreview.length || importErrors.length > 0 || isImporting}
+                onClick={handleBulkImport}
+                className="w-full bg-brandRed text-white py-3 rounded-xl font-bold text-sm hover:bg-red-700 transition shadow-soft disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isImporting ? 'Importing products…' : `Import ${importPreview.length || ''} Products`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Add Product Modal */}
       {showAddModal && (

@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import prisma from '../config/db';
 import { AuthRequest } from '../middleware/authMiddleware';
 
-// @desc    Submit auto financing application (Logbook, Repair, Parts, Import)
+// @desc    Submit auto financing application (Logbook, Car, Import)
 // @route   POST /api/finance/apply
 // @access  Public / Authenticated
 export const submitFinanceApplication = async (req: Request, res: Response) => {
@@ -26,7 +26,7 @@ export const submitFinanceApplication = async (req: Request, res: Response) => {
 
     const applicant = (applicantName || fullName || name || '').trim();
     const contactPhone = (phone || phoneNumber || '').trim();
-    const prodType = (productType || serviceType || 'PARTS_FINANCE').trim();
+    const prodType = (productType || serviceType || 'CAR_FINANCE').trim();
     const reqAmount = Number(requestedAmount || amount || amountRequested);
 
     if (!applicant || !contactPhone || !reqAmount || isNaN(reqAmount)) {

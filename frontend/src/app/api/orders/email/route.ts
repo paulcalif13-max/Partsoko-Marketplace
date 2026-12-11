@@ -53,13 +53,17 @@ export async function POST(request: Request) {
 
     const result = await sendOrderInvoiceEmail(orderData);
 
+    const emailSent = Boolean(result.success && !result.previewMode);
+
     return NextResponse.json({
-      success: result.success,
-      message: result.success
+      success: emailSent,
+      message: emailSent
         ? `Order invoice dispatched to ${orderData.customerEmail}`
-        : `Order created, email status: ${result.error}`,
+        : result.previewMode
+          ? 'Invoice prepared in preview mode; SMTP delivery is not configured.'
+          : `Order created, email status: ${result.error}`,
       orderRef: orderData.orderRef,
-      emailSent: result.success,
+      emailSent,
       messageId: result.messageId,
       previewMode: result.previewMode,
     });

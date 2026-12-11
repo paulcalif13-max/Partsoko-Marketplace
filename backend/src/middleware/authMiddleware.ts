@@ -39,7 +39,8 @@ export const protect = async (req: AuthRequest, res: Response, next: NextFunctio
 
 export const authorize = (...roles: string[]) => {
   return (req: AuthRequest, res: Response, next: NextFunction) => {
-    if (req.user && roles.includes(req.user.role)) {
+    // ADMIN is the platform super-admin and may access all role-protected APIs.
+    if (req.user && (req.user.role === 'ADMIN' || roles.includes(req.user.role))) {
       next();
     } else {
       res.status(403).json({ message: 'Not authorized for this role' });

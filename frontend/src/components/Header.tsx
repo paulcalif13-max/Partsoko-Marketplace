@@ -1,15 +1,52 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import CartBadge from './CartBadge';
 import CalreeLogo from './CalreeLogo';
 import PartScannerModal from './PartScannerModal';
+
+type UserRole = 'ADMIN' | 'SELLER' | 'BUYER' | 'MECHANIC' | 'VALUER';
+
+const roleHeaderDetails: Record<UserRole, { label: string; href: string }> = {
+  ADMIN: { label: 'Admin Console', href: '/dashboard/admin' },
+  SELLER: { label: 'Seller Portal', href: '/dashboard/seller' },
+  BUYER: { label: 'Buyer Account', href: '/dashboard/purchases' },
+  MECHANIC: { label: 'Mechanic Portal', href: '/dashboard/mechanic' },
+  VALUER: { label: 'Reviewer Portal', href: '/dashboard/valuer' },
+};
 
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isServicesOpen, setIsServicesOpen] = useState(false);
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
+  const [currentRole, setCurrentRole] = useState<UserRole | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+
+  useEffect(() => {
+    const loadRole = () => {
+      try {
+        const storedUser = localStorage.getItem('user');
+        const user = storedUser ? JSON.parse(storedUser) as { role?: string } : null;
+        const role = user?.role;
+        setCurrentRole(role && role in roleHeaderDetails ? role as UserRole : null);
+      } catch {
+        setCurrentRole(null);
+      } finally {
+        setSessionChecked(true);
+      }
+    };
+
+    loadRole();
+    window.addEventListener('storage', loadRole);
+    return () => window.removeEventListener('storage', loadRole);
+  }, []);
+
+  const accountDetails = currentRole ? roleHeaderDetails[currentRole] : {
+    label: 'Login / Register',
+    href: '/login',
+  };
+  const showCart = !currentRole || currentRole === 'BUYER' || currentRole === 'ADMIN';
 
   const closeMenu = () => {
     setIsMobileMenuOpen(false);
@@ -129,24 +166,30 @@ export default function Header() {
 
           {/* Right Actions (Account + Cart) */}
           <div className="flex items-center space-x-3 sm:space-x-5">
-            {/* Account Link */}
-            <a 
-              href="/login" 
-              className="flex items-center text-gray-700 hover:text-brandRed transition group p-1.5 rounded-md"
-              title="Account / Login"
-            >
-              <svg className="w-6 h-6 text-gray-700 group-hover:text-brandRed transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
-              </svg>
-              <span className="hidden sm:inline ml-2 text-xs md:text-sm font-semibold">
-                Login / Register
-              </span>
-            </a>
+            {/* Account Link: login is hidden until the browser session is known. */}
+            {sessionChecked ? (
+              <a 
+                href={accountDetails.href} 
+                className="flex items-center text-gray-700 hover:text-brandRed transition group p-1.5 rounded-md"
+                title={accountDetails.label}
+              >
+                <svg className="w-6 h-6 text-gray-700 group-hover:text-brandRed transition" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
+                </svg>
+                <span className="hidden sm:inline ml-2 text-xs md:text-sm font-semibold">
+                  {accountDetails.label}
+                </span>
+              </a>
+            ) : (
+              <span className="w-8 h-8" aria-hidden="true" />
+            )}
 
             {/* Cart Badge with Count */}
-            <div className="flex items-center border-l pl-3 sm:pl-5 border-gray-200">
-              <CartBadge />
-            </div>
+            {sessionChecked && showCart && (
+              <div className="flex items-center border-l pl-3 sm:pl-5 border-gray-200">
+                <CartBadge />
+              </div>
+            )}
           </div>
         </div>
 
@@ -239,10 +282,7 @@ export default function Header() {
                   <span className="bg-brandRed text-white text-[9px] px-1.5 py-0.5 rounded-sm font-bold">24/7</span>
                 </a>
                 <a href="/services/finance" className="block px-4 py-3 hover:bg-red-50 text-sm border-b border-gray-100 font-semibold text-brandDark hover:text-brandRed transition">
-                  Parts Financing
-                </a>
-                <a href="/services/finance" className="block px-4 py-3 hover:bg-red-50 text-sm border-b border-gray-100 font-semibold text-brandDark hover:text-brandRed transition">
-                  Repair Financing
+                  Car Financing
                 </a>
                 <a href="/services/value-car" className="block px-4 py-3 hover:bg-red-50 text-sm border-b border-gray-100 font-semibold text-brandDark hover:text-brandRed transition">
                   Value Your Car
@@ -322,7 +362,7 @@ export default function Header() {
             {/* User Greeting / Auth Action */}
             <div className="p-4 bg-gray-50 border-b border-gray-200">
               <a 
-                href="/login" 
+                href={accountDetails.href} 
                 onClick={closeMenu}
                 className="flex items-center justify-between bg-brandRed text-white px-4 py-2.5 rounded-lg font-bold text-xs shadow-sm hover:bg-red-700 transition"
               >
@@ -330,7 +370,7 @@ export default function Header() {
                   <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path>
                   </svg>
-                  Login or Register
+                  {accountDetails.label}
                 </span>
                 <span>&rarr;</span>
               </a>
@@ -394,7 +434,7 @@ export default function Header() {
                       🚜 24/7 Roadside Towing
                     </a>
                     <a href="/services/finance" onClick={closeMenu} className="block py-2 text-gray-600 hover:text-brandRed">
-                      💳 Auto Parts & Repair Financing
+                      💳 Car Financing
                     </a>
                     <a href="/services/value-car" onClick={closeMenu} className="block py-2 text-gray-600 hover:text-brandRed">
                       🔍 Vehicle Valuation & Inspection
@@ -444,17 +484,25 @@ export default function Header() {
 
               <div className="pt-2">
                 <div className="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-3 mb-1">
-                  Partner Portals
+                  {currentRole ? 'Your Workspace' : 'Partner Portals'}
                 </div>
-                <a href="/dashboard/seller" onClick={closeMenu} className="block py-2 px-3 text-xs text-gray-700 hover:text-brandRed font-medium">
-                  💼 Seller & Vendor Portal
-                </a>
-                <a href="/dashboard/mechanic" onClick={closeMenu} className="block py-2 px-3 text-xs text-gray-700 hover:text-brandRed font-medium">
-                  🛠️ Mechanic Workshop Portal
-                </a>
-                <a href="/dashboard/valuer" onClick={closeMenu} className="block py-2 px-3 text-xs text-gray-700 hover:text-brandRed font-medium">
-                  📋 Valuer Inspection Portal
-                </a>
+                {currentRole ? (
+                  <a href={accountDetails.href} onClick={closeMenu} className="block py-2 px-3 text-xs text-gray-700 hover:text-brandRed font-medium">
+                    {currentRole === 'ADMIN' ? '🛡️' : currentRole === 'SELLER' ? '💼' : currentRole === 'MECHANIC' ? '🛠️' : currentRole === 'VALUER' ? '📋' : '🛒'} {accountDetails.label}
+                  </a>
+                ) : (
+                  <>
+                    <a href="/dashboard/seller" onClick={closeMenu} className="block py-2 px-3 text-xs text-gray-700 hover:text-brandRed font-medium">
+                      💼 Seller & Vendor Portal
+                    </a>
+                    <a href="/dashboard/mechanic" onClick={closeMenu} className="block py-2 px-3 text-xs text-gray-700 hover:text-brandRed font-medium">
+                      🛠️ Mechanic Workshop Portal
+                    </a>
+                    <a href="/dashboard/valuer" onClick={closeMenu} className="block py-2 px-3 text-xs text-gray-700 hover:text-brandRed font-medium">
+                      📋 Valuer Inspection Portal
+                    </a>
+                  </>
+                )}
               </div>
             </div>
 

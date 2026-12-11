@@ -42,7 +42,12 @@ export default function PurchaseHistory() {
       ) : (
         <div className="space-y-8">
           {orders.map((order) => {
-            const subtotal = order.totalAmount - order.commissionFee - order.taxFee - order.importFee - order.deliveryFee;
+            const totalAmount = Number(order.totalAmount ?? 0);
+            const commissionFee = Number(order.commissionFee ?? 0);
+            const taxFee = Number(order.taxFee ?? 0);
+            const importFee = Number(order.importFee ?? 0);
+            const deliveryFee = Number(order.deliveryFee ?? 0);
+            const subtotal = totalAmount - commissionFee - taxFee - importFee - deliveryFee;
 
             return (
               <div key={order.id} className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
@@ -53,7 +58,7 @@ export default function PurchaseHistory() {
                   </div>
                   <div className="mt-2 sm:mt-0">
                     <p className="text-sm text-gray-500">Total Amount</p>
-                    <p className="font-semibold text-lg text-green-600">${order.totalAmount.toFixed(2)}</p>
+                    <p className="font-semibold text-lg text-green-600">${totalAmount.toFixed(2)}</p>
                   </div>
                   <div className="mt-2 sm:mt-0">
                     <p className="text-sm text-gray-500">Order ID</p>
@@ -73,7 +78,7 @@ export default function PurchaseHistory() {
                   <div>
                     <h3 className="font-semibold text-gray-900 mb-4 border-b pb-2">Items Ordered</h3>
                     <div className="space-y-4">
-                      {order.items.map((item: any) => (
+                      {(order.items ?? order.orderItems ?? []).map((item: any) => (
                         <div key={item.id} className="flex justify-between items-center">
                           <div className="flex items-center space-x-3">
                             <div className="h-12 w-12 bg-gray-200 rounded flex-shrink-0"></div>
@@ -98,23 +103,23 @@ export default function PurchaseHistory() {
                       </div>
                       <div className="flex justify-between">
                         <span>Platform Commission</span>
-                        <span>${order.commissionFee.toFixed(2)}</span>
+                        <span>${commissionFee.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Local Tax (VAT)</span>
-                        <span>${order.taxFee.toFixed(2)}</span>
+                        <span>${taxFee.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Importation Fee</span>
-                        <span>${order.importFee.toFixed(2)}</span>
+                        <span>${importFee.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Delivery</span>
-                        <span>${order.deliveryFee.toFixed(2)}</span>
+                        <span>${deliveryFee.toFixed(2)}</span>
                       </div>
                       <div className="border-t pt-2 mt-2 flex justify-between font-bold text-gray-900 text-base">
                         <span>Total Paid</span>
-                        <span className="text-green-600">${order.totalAmount.toFixed(2)}</span>
+                        <span className="text-green-600">${totalAmount.toFixed(2)}</span>
                       </div>
                     </div>
                   </div>

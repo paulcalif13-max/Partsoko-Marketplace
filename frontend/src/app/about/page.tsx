@@ -39,7 +39,7 @@ export default function AboutPage() {
             <div className="bg-gray-50 p-6 rounded-2xl border border-gray-100 text-center hover:border-calreeGreen transition">
               <span className="text-4xl mb-2 block">🤝</span>
               <h3 className="font-bold text-base text-brandDark mb-1">360° Auto Solutions</h3>
-              <p className="text-xs text-gray-500">From 24/7 roadside towing to valuation, repair financing, and certified mechanics.</p>
+              <p className="text-xs text-gray-500">From 24/7 roadside towing to valuation, car financing, and certified mechanics.</p>
             </div>
           </div>
 

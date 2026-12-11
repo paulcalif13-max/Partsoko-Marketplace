@@ -50,7 +50,7 @@ export default function AdminDashboard() {
     applicantName: '',
     phone: '',
     email: '',
-    productType: 'PARTS_FINANCE',
+    productType: 'CAR_FINANCE',
     requestedAmount: '',
     tenureMonths: '12',
     registrationNumber: '',
@@ -235,7 +235,7 @@ export default function AdminDashboard() {
           applicantName: '',
           phone: '',
           email: '',
-          productType: 'PARTS_FINANCE',
+          productType: 'CAR_FINANCE',
           requestedAmount: '',
           tenureMonths: '12',
           registrationNumber: '',
@@ -652,7 +652,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          {/* Automotive & Parts Financing Desk */}
+          {/* Car Financing Desk */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
             <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/50 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
               <div className="flex items-center gap-2.5">
@@ -660,8 +660,8 @@ export default function AdminDashboard() {
                   💳
                 </div>
                 <div>
-                  <h2 className="text-base font-bold text-brandDark">Automotive &amp; Parts Financing Desk</h2>
-                  <p className="text-xs text-gray-500">Logbook, Commercial Fleet, Major Repair &amp; Parts Facility Inquiries</p>
+                  <h2 className="text-base font-bold text-brandDark">Car Financing Desk</h2>
+                  <p className="text-xs text-gray-500">Logbook, commercial fleet, repairs, and vehicle cost financing inquiries</p>
                 </div>
               </div>
               <div className="flex items-center gap-2">
@@ -704,7 +704,9 @@ export default function AdminDashboard() {
                         )}
                         <div className="flex items-center gap-2 mt-1.5 flex-wrap">
                           <span className="text-[10px] font-bold bg-gray-100 text-gray-700 px-2 py-0.5 rounded uppercase tracking-wider">
-                            {app.productType.replace(/_/g, ' ')}
+                            {['PARTS_FINANCE', 'REPAIR_FINANCE', 'CAR_FINANCE'].includes(app.productType)
+                              ? 'CAR FINANCE'
+                              : app.productType.replace(/_/g, ' ')}
                           </span>
                           {app.vehicleData?.registrationNumber && (
                             <span className="text-[10px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded">
@@ -1214,10 +1216,9 @@ export default function AdminDashboard() {
                     onChange={e => setManualAppData({ ...manualAppData, productType: e.target.value })}
                     className="w-full p-2.5 bg-gray-50 border border-gray-200 rounded-lg text-xs font-bold text-brandDark outline-none focus:ring-1 focus:ring-calreeGreen"
                   >
-                    <option value="PARTS_FINANCE">Parts Financing</option>
+                    <option value="CAR_FINANCE">Car Financing</option>
                     <option value="LOGBOOK_FINANCING">Logbook Loan</option>
                     <option value="IMPORT_FINANCING">Global Import Financing</option>
-                    <option value="REPAIR_FINANCE">Major Auto Repair Facility</option>
                   </select>
                 </div>
               </div>

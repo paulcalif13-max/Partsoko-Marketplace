@@ -4,6 +4,7 @@ import "./globals.css";
 import FloatingButtons from '../components/FloatingButtons';
 import Header from '../components/Header';
 import CalreeLogo from '../components/CalreeLogo';
+import FooterPortalLinks from '../components/FooterPortalLinks';
 import { CartProvider } from '../context/CartContext';
 
 const inter = Inter({ subsets: ["latin"] });
@@ -134,7 +135,7 @@ export default function RootLayout({
                   <li><a href="/services/towing" className="hover:text-white hover:underline transition flex items-center justify-between"><span>24/7 Roadside Towing</span><span className="text-[9px] bg-calreeGreen text-slate-900 px-1.5 py-0.5 rounded font-bold">24/7</span></a></li>
                   <li><a href="/mechanics" className="hover:text-white hover:underline transition">Find Verified Mechanic</a></li>
                   <li><a href="/services/value-car" className="hover:text-white hover:underline transition">Vehicle Valuation & Inspection</a></li>
-                  <li><a href="/services/finance" className="hover:text-white hover:underline transition">Auto Parts & Repair Financing</a></li>
+                  <li><a href="/services/finance" className="hover:text-white hover:underline transition">Car Financing</a></li>
                   <li><a href="/services/insure-car" className="hover:text-white hover:underline transition">Motor Vehicle Insurance Connect</a></li>
                   <li><a href="/events" className="hover:text-white hover:underline transition">Automotive Events & Expos</a></li>
                 </ul>
@@ -142,12 +143,8 @@ export default function RootLayout({
 
               {/* Column 4: Portals & Company */}
               <div>
-                <h3 className="text-base font-bold mb-5 text-white border-l-2 border-calreeGreen pl-3">Partner Portals & Company</h3>
+                <FooterPortalLinks />
                 <ul className="space-y-2 text-xs text-gray-400 mb-6">
-                  <li><a href="/dashboard/seller" className="hover:text-white transition flex items-center"><span className="w-1.5 h-1.5 rounded-full bg-calreeGreen mr-2"></span>Seller & Vendor Portal</a></li>
-                  <li><a href="/dashboard/mechanic" className="hover:text-white transition flex items-center"><span className="w-1.5 h-1.5 rounded-full bg-blue-500 mr-2"></span>Mechanic Workshop Portal</a></li>
-                  <li><a href="/dashboard/valuer" className="hover:text-white transition flex items-center"><span className="w-1.5 h-1.5 rounded-full bg-yellow-500 mr-2"></span>Valuer Inspection Portal</a></li>
-                  <li><a href="/dashboard/admin" className="hover:text-white transition flex items-center"><span className="w-1.5 h-1.5 rounded-full bg-red-500 mr-2"></span>Admin Command Center</a></li>
                   <li><a href="/about" className="hover:text-white transition">About CALREE</a></li>
                   <li><a href="/contact" className="hover:text-white transition">Contact & Customer Support</a></li>
                   <li><a href="/terms" className="hover:text-white transition">Terms & Conditions</a></li>

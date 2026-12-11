@@ -6,8 +6,8 @@ import { useCart } from '../../context/CartContext';
 export default function CheckoutPage() {
   const { cart, subtotal, commissionFee, taxFee, deliveryFee, totalAmount, clearCart } = useCart();
 
-  const [paymentMethod, setPaymentMethod] = useState<'mpesa' | 'card' | 'bank'>('mpesa');
-  const [phoneNumber, setPhoneNumber] = useState('254702420404');
+  const [paymentMethod, setPaymentMethod] = useState<'mpesa'>('mpesa');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
   const [deliveryAddress, setDeliveryAddress] = useState('');
@@ -16,16 +16,30 @@ export default function CheckoutPage() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [orderComplete, setOrderComplete] = useState(false);
   const [orderRef, setOrderRef] = useState('');
+  const [checkoutError, setCheckoutError] = useState('');
+  const [completedOrder, setCompletedOrder] = useState<{
+    totalAmount: number;
+    paymentMessage: string;
+    simulated: boolean;
+    emailStatus: 'sent' | 'preview' | 'failed' | 'not_requested';
+  } | null>(null);
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCheckoutError('');
+
+    if (!cart.length || totalAmount <= 0) {
+      setCheckoutError('Your cart is empty or has an invalid total. Add a product before checking out.');
+      return;
+    }
+
     setIsProcessing(true);
 
     const ref = `PSK-${Math.floor(100000 + Math.random() * 900000)}`;
 
     try {
-      // 1. Initiate M-Pesa STK push
-      await fetch('/api/payments/mpesa/stkpush', {
+      // 1. Initiate and verify the M-Pesa STK push.
+      const paymentResponse = await fetch('/api/payments/mpesa/stkpush', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -34,10 +48,17 @@ export default function CheckoutPage() {
           orderId: ref
         })
       });
+      const paymentData = await paymentResponse.json();
+
+      if (!paymentResponse.ok || !paymentData.success) {
+        throw new Error(paymentData.message || 'Could not initiate M-Pesa payment.');
+      }
+
+      let emailStatus: 'sent' | 'preview' | 'failed' | 'not_requested' = 'not_requested';
 
       // 2. Dispatch Official Order Invoice Email to Customer
       if (customerEmail && customerEmail.includes('@')) {
-        await fetch('/api/orders/email', {
+        const emailResponse = await fetch('/api/orders/email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -53,16 +74,22 @@ export default function CheckoutPage() {
             deliveryFee,
             totalAmount,
           }),
-        }).catch(e => console.warn('Order email notification error:', e));
+        });
+        const emailData = await emailResponse.json();
+        emailStatus = emailData.emailSent ? 'sent' : emailData.previewMode ? 'preview' : 'failed';
       }
 
       setOrderRef(ref);
+      setCompletedOrder({
+        totalAmount,
+        paymentMessage: paymentData.CustomerMessage || `M-Pesa request accepted for ${phoneNumber}.`,
+        simulated: Boolean(paymentData.simulated),
+        emailStatus,
+      });
       setOrderComplete(true);
       clearCart();
     } catch (err) {
-      setOrderRef(ref);
-      setOrderComplete(true);
-      clearCart();
+      setCheckoutError(err instanceof Error ? err.message : 'Checkout could not be completed. Please try again.');
     } finally {
       setIsProcessing(false);
     }
@@ -82,22 +109,32 @@ export default function CheckoutPage() {
           <p className="text-sm text-gray-500 mb-2">
             Order Reference: <span className="font-bold text-brandDark">{orderRef}</span>
           </p>
-          {customerEmail && (
+          {completedOrder?.emailStatus === 'sent' && customerEmail && (
             <p className="text-xs text-primary font-semibold mb-6">
               📧 An official invoice and receipt has been dispatched to <strong>{customerEmail}</strong>
             </p>
           )}
+          {completedOrder?.emailStatus === 'preview' && customerEmail && (
+            <p className="text-xs text-amber-700 font-semibold mb-6">
+              ⚠️ The invoice was prepared, but SMTP email delivery is not configured on this local server.
+            </p>
+          )}
+          {completedOrder?.emailStatus === 'failed' && customerEmail && (
+            <p className="text-xs text-red-700 font-semibold mb-6">
+              ⚠️ The order completed, but the invoice email could not be delivered. Please contact support.
+            </p>
+          )}
 
           <div className="bg-gray-50 rounded-xl p-4 text-left text-xs space-y-2 mb-6 border border-gray-100">
-            <div className="flex justify-between"><span className="text-gray-500">Total Paid:</span> <span className="font-bold text-brandDark">KES {totalAmount.toLocaleString()}</span></div>
-            <div className="flex justify-between"><span className="text-gray-500">Payment Channel:</span> <span className="font-bold text-brandDark">{paymentMethod === 'mpesa' ? 'M-Pesa STK Push' : 'Card'}</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">Total Paid:</span> <span className="font-bold text-brandDark">KES {completedOrder?.totalAmount.toLocaleString()}</span></div>
+            <div className="flex justify-between"><span className="text-gray-500">Payment Channel:</span> <span className="font-bold text-brandDark">M-Pesa STK Push</span></div>
             <div className="flex justify-between"><span className="text-gray-500">Deliver To:</span> <span className="font-bold text-brandDark">{deliveryAddress || town}</span></div>
           </div>
 
-          {paymentMethod === 'mpesa' && (
+          {completedOrder && (
             <div className="bg-green-50 text-green-800 text-xs p-3.5 rounded-xl mb-6 text-left border border-green-200">
-              <p className="font-bold mb-1">📱 M-Pesa STK Push Sent!</p>
-              <p className="text-green-700">Please check your phone ({phoneNumber}), enter your M-Pesa PIN when prompted to complete the transaction.</p>
+              <p className="font-bold mb-1">{completedOrder.simulated ? 'M-Pesa simulation response' : 'M-Pesa STK Push Sent!'}</p>
+              <p className="text-green-700">{completedOrder.paymentMessage}{completedOrder.simulated ? ' No real phone prompt was sent because Daraja credentials are not configured.' : ` Check your phone (${phoneNumber}) and enter your M-Pesa PIN when prompted.`}</p>
             </div>
           )}
 
@@ -227,23 +264,10 @@ export default function CheckoutPage() {
                   </div>
                 </label>
 
-                {/* Card */}
-                <label className={`block p-4 border rounded-xl cursor-pointer transition ${paymentMethod === 'card' ? 'border-primary bg-blue-50/50 shadow-sm' : 'border-gray-200 hover:bg-gray-50'}`}>
-                  <div className="flex items-center">
-                    <input 
-                      type="radio" 
-                      name="payment" 
-                      value="card" 
-                      checked={paymentMethod === 'card'} 
-                      onChange={() => setPaymentMethod('card')}
-                      className="h-4 w-4 text-primary focus:ring-primary"
-                    />
-                    <div className="ml-3">
-                      <span className="font-bold text-sm text-gray-900 block">Credit / Debit Card (Visa, Mastercard)</span>
-                      <span className="text-xs text-gray-500">Secured 256-bit encrypted card processing.</span>
-                    </div>
-                  </div>
-                </label>
+                <div className="p-4 border border-gray-200 rounded-xl bg-gray-50/70">
+                  <p className="font-bold text-sm text-gray-500">Card payments coming soon</p>
+                  <p className="text-xs text-gray-500 mt-1">M-Pesa is currently the available payment method.</p>
+                </div>
               </div>
             </div>
 
@@ -273,12 +297,18 @@ export default function CheckoutPage() {
               </div>
             </div>
 
+            {checkoutError && (
+              <p className="bg-red-50 border border-red-200 text-red-700 rounded-lg p-3 text-xs font-semibold">
+                {checkoutError}
+              </p>
+            )}
+
             <button
               type="submit"
               disabled={isProcessing || cart.length === 0}
               className="w-full bg-brandRed text-white py-3.5 rounded-xl font-bold text-sm hover:bg-red-700 transition shadow-soft disabled:opacity-50"
             >
-              {isProcessing ? 'Processing M-Pesa Push...' : `Pay KES ${totalAmount.toLocaleString()}`}
+              {isProcessing ? 'Sending M-Pesa Prompt...' : `Pay KES ${totalAmount.toLocaleString()}`}
             </button>
           </div>
 

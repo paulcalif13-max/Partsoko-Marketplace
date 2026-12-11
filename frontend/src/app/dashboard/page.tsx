@@ -1,71 +1,33 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import { portalPathForRole } from '../../components/RoleGuard';
 
 export default function Dashboard() {
-  const [role, setRole] = useState<string | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
-    // In a real app, you'd get this from a JWT token or state management
-    // For now, we mock it.
-    const user = localStorage.getItem('user');
-    if (user) {
-      setRole(JSON.parse(user).role);
-    } else {
-      // For demo purposes, defaulting to buyer if not logged in
-      setRole('BUYER');
+    try {
+      const storedUser = localStorage.getItem('user');
+      if (!storedUser) {
+        router.replace('/login?next=/dashboard');
+        return;
+      }
+
+      const user = JSON.parse(storedUser) as { role?: string };
+      router.replace(portalPathForRole(user.role || 'BUYER'));
+    } catch {
+      localStorage.removeItem('user');
+      router.replace('/login?next=/dashboard');
     }
-  }, []);
+  }, [router]);
 
   return (
-    <div className="min-h-screen bg-gray-100 p-8">
-      <div className="max-w-7xl mx-auto">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">Dashboard</h1>
-        
-        {role === 'ADMIN' && (
-          <div className="bg-white p-6 rounded-lg shadow-sm mb-8 border border-gray-200">
-            <h2 className="text-xl font-semibold mb-4">Admin Controls</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <a href="/dashboard/admin/users" className="p-4 border rounded cursor-pointer hover:bg-gray-50 text-center block text-primary font-medium">👥 Manage Providers & Users</a>
-              <a href="/dashboard/admin" className="p-4 border rounded cursor-pointer hover:bg-gray-50 text-center block text-primary font-medium">⚙️ Admin Command Center & Bug Tickets</a>
-            </div>
-          </div>
-        )}
-
-        {role === 'SELLER' && (
-          <div className="bg-white p-6 rounded-lg shadow-sm mb-8 border border-gray-200">
-            <h2 className="text-xl font-semibold mb-4">Seller Control Center</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <a href="/dashboard/seller" className="p-4 border rounded cursor-pointer hover:bg-gray-50 text-center block text-primary font-medium">Open Seller Hub (Books & Inventory)</a>
-            </div>
-          </div>
-        )}
-
-        {role === 'MECHANIC' && (
-          <div className="bg-white p-6 rounded-lg shadow-sm mb-8 border border-gray-200">
-            <h2 className="text-xl font-semibold mb-4">Mechanic Control Center</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <a href="/dashboard/mechanic" className="p-4 border rounded cursor-pointer hover:bg-gray-50 text-center block text-primary font-medium">Open Mechanic Workspace (Books & Jobs)</a>
-            </div>
-          </div>
-        )}
-
-        {role === 'VALUER' && (
-          <div className="bg-white p-6 rounded-lg shadow-sm mb-8 border border-gray-200">
-            <h2 className="text-xl font-semibold mb-4">Valuer Control Center</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <a href="/dashboard/valuer" className="p-4 border rounded cursor-pointer hover:bg-gray-50 text-center block text-primary font-medium">Open Valuer Command Center</a>
-            </div>
-          </div>
-        )}
-
-        {/* Buyer Section is available to ALL users (Sellers, Mechanics, and Valuers can also buy) */}
-        <div className="bg-white p-6 rounded-lg shadow-sm mb-8 border border-gray-200">
-          <h2 className="text-xl font-semibold mb-4">My Shopping Account (Buyer)</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <a href="/dashboard/purchases" className="p-4 border rounded cursor-pointer hover:bg-gray-50 text-center block text-primary font-medium">My Purchase History & Quotations</a>
-          </div>
-        </div>
+    <div className="min-h-[60vh] flex items-center justify-center bg-surface px-6">
+      <div className="rounded-2xl bg-white px-6 py-5 text-center shadow-soft border border-gray-100">
+        <p className="text-sm font-bold text-brandDark">Opening your portal…</p>
+        <p className="mt-1 text-xs text-gray-500">Your account role determines the workspace you can access.</p>
       </div>
     </div>
   );

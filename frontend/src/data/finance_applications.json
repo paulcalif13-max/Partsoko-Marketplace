@@ -1,5 +1,45 @@
 [
   {
+    "id": "app_1796824885462_1GIBA1",
+    "referenceCode": "FIN-1GIBA1",
+    "applicantName": "Francis Gitau",
+    "phone": "0748705574",
+    "email": "frankgitau60@gmail.com",
+    "productType": "IMPORT",
+    "requestedAmount": 450000,
+    "tenureMonths": 12,
+    "vehicleData": {
+      "registrationNumber": "KEG 500L",
+      "makeModel": "escalade",
+      "year": 2017,
+      "employmentStatus": "Business Owner / Self-Employed",
+      "monthlyIncome": 120000
+    },
+    "status": "SUBMITTED",
+    "partnerNotes": "",
+    "createdAt": "2026-12-09T14:01:25.462Z"
+  },
+  {
+    "id": "app_1796178885656_NUGENM",
+    "referenceCode": "FIN-NUGENM",
+    "applicantName": "Francis Gitau",
+    "phone": "0748705574",
+    "email": "frankgitau60@gmail.com",
+    "productType": "REPAIR",
+    "requestedAmount": 85000,
+    "tenureMonths": 12,
+    "vehicleData": {
+      "registrationNumber": "KDZ 130E",
+      "makeModel": "Toyota crown",
+      "year": 2017,
+      "employmentStatus": "Business Owner / Self-Employed",
+      "monthlyIncome": 120000
+    },
+    "status": "SUBMITTED",
+    "partnerNotes": "",
+    "createdAt": "2026-12-02T02:34:45.656Z"
+  },
+  {
     "id": "eb9a68f4-2429-41e3-bc2f-b0b0501c4bc8",
     "referenceCode": "FIN-BYMHP3",
     "applicantName": "Kevine Simbis",
@@ -114,5 +154,25 @@
     "status": "SUBMITTED",
     "partnerNotes": "",
     "createdAt": "2026-10-19T23:05:20.839Z"
+  },
+  {
+    "id": "342ef3f9-ff92-4050-b78e-d4e8ebba5c36",
+    "referenceCode": "FIN-342EF3",
+    "applicantName": "Francis Gitau",
+    "phone": "0748705574",
+    "email": "frankgitau60@gmail.com",
+    "productType": "REPAIR",
+    "requestedAmount": 85000,
+    "tenureMonths": 12,
+    "vehicleData": {
+      "year": 2017,
+      "makeModel": "Toyota crown",
+      "monthlyIncome": 120000,
+      "employmentStatus": "Business Owner / Self-Employed",
+      "registrationNumber": "KDZ 130E"
+    },
+    "status": "SUBMITTED",
+    "partnerNotes": "",
+    "createdAt": "2026-12-02T02:34:46.021Z"
   }
 ]

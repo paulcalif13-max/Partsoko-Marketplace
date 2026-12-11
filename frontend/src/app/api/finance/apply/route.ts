@@ -32,7 +32,7 @@ const INITIAL_SEED_APPLICATIONS: FinanceDeskItem[] = [
     applicantName: 'Kevine Simbis',
     phone: '0721861278',
     email: 'simbikev@gmail.com',
-    productType: 'PARTS_FINANCE',
+    productType: 'CAR_FINANCE',
     requestedAmount: 200000,
     tenureMonths: 12,
     vehicleData: {
@@ -72,7 +72,7 @@ const INITIAL_SEED_APPLICATIONS: FinanceDeskItem[] = [
     applicantName: 'John Mwangi',
     phone: '0702420404',
     email: 'mwangi@gmail.com',
-    productType: 'REPAIR_FINANCE',
+    productType: 'CAR_FINANCE',
     requestedAmount: 75000,
     tenureMonths: 12,
     vehicleData: {
@@ -206,7 +206,7 @@ export async function POST(request: Request) {
       applicantName,
       phone,
       email: cleanEmail || null,
-      productType: productType || 'PARTS_FINANCE',
+      productType: productType || 'CAR_FINANCE',
       requestedAmount: Number(requestedAmount),
       tenureMonths: tenureMonths ? Number(tenureMonths) : 12,
       vehicleData: vehicleData || {},
@@ -235,7 +235,7 @@ export async function POST(request: Request) {
           applicantName,
           phone,
           email: cleanEmail || null,
-          productType: productType || 'PARTS_FINANCE',
+          productType: productType || 'CAR_FINANCE',
           requestedAmount: Number(requestedAmount),
           tenureMonths: tenureMonths ? Number(tenureMonths) : 12,
           vehicleData: vehicleData || null,
@@ -255,7 +255,7 @@ export async function POST(request: Request) {
         applicantName,
         applicantEmail: cleanEmail,
         phone,
-        productType: productType || 'PARTS_FINANCE',
+        productType: productType || 'CAR_FINANCE',
         requestedAmount: Number(requestedAmount),
         tenureMonths: tenureMonths ? Number(tenureMonths) : 12,
         vehicleReg: vehicleData?.registrationNumber || vehicleData?.vehicleReg,
@@ -272,7 +272,7 @@ export async function POST(request: Request) {
     }
 
     // Pre-composed WhatsApp confirmation message for the applicant
-    const facilityDisplay = (productType || 'PARTS_FINANCE').replace(/_/g, ' ');
+    const facilityDisplay = (productType || 'CAR_FINANCE').replace(/_/g, ' ');
     const whatsappMessage = encodeURIComponent(
       `Habari CALREE, I have submitted a Financing Application.\n\n` +
       `*Reference Code:* ${referenceCode}\n` +

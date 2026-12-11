@@ -3,28 +3,31 @@ import { NextResponse } from 'next/server';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { phoneNumber, amount, orderId } = body;
+    const backendUrl = process.env.BACKEND_URL || process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:5000';
 
-    if (!phoneNumber || !amount) {
-      return NextResponse.json(
-        { message: 'Phone number and amount are required' },
-        { status: 400 }
-      );
-    }
-
-    const checkoutRequestId = `ws_CO_${Date.now()}_${Math.floor(Math.random() * 100000)}`;
-
-    return NextResponse.json({
-      success: true,
-      ResponseCode: '0',
-      ResponseDescription: 'Success. Request accepted for processing',
-      MerchantRequestID: `MR_${Date.now()}`,
-      CheckoutRequestID: checkoutRequestId,
-      CustomerMessage: `Success. An M-Pesa STK push prompt has been initiated to ${phoneNumber} for KES ${amount}. Please enter your M-Pesa PIN on your phone.`,
-      orderId: orderId || `ORD-${Date.now()}`,
+    const backendResponse = await fetch(`${backendUrl}/api/payments/mpesa/stkpush`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
     });
-  } catch (error: any) {
-    console.error('Error in /api/payments/mpesa/stkpush:', error);
-    return NextResponse.json({ message: 'Failed to initiate M-Pesa STK push' }, { status: 500 });
+
+    const data = await backendResponse.json();
+    const accepted = backendResponse.ok && (data.ResponseCode === '0' || data.success === true);
+
+    return NextResponse.json(
+      {
+        ...data,
+        success: accepted,
+        simulated: Boolean(data.simulated),
+      },
+      { status: backendResponse.ok ? 200 : backendResponse.status }
+    );
+  } catch (error) {
+    console.error('M-Pesa proxy error:', error);
+    return NextResponse.json(
+      { success: false, message: 'Cannot connect to the payment server.' },
+      { status: 503 }
+    );
   }
 }

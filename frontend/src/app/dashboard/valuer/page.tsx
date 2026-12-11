@@ -13,6 +13,82 @@ interface InspectionJob {
   customerPhone: string;
   status: 'PENDING' | 'COMPLETED';
   estimatedValue?: number;
+  forcedSaleValue?: number;
+  conditionRating?: string;
+  reportNotes?: string;
+  completedAt?: string;
+}
+
+function escapePdfText(value: string | number | undefined): string {
+  return String(value ?? 'Not provided')
+    .replace(/[^\x20-\x7E]/g, '?')
+    .replace(/\\/g, '\\\\')
+    .replace(/\(/g, '\\(')
+    .replace(/\)/g, '\\)');
+}
+
+function createValuationCertificatePdf(job: InspectionJob): Blob {
+  const money = (value?: number) => value == null ? 'Not provided' : `KES ${value.toLocaleString('en-KE')}`;
+  const lines = [
+    'PARTSOKO VEHICLE VALUATION CERTIFICATE',
+    'Approved certified valuation report',
+    '',
+    `Certificate reference: ${job.id}`,
+    `Issue date: ${job.completedAt ? new Date(job.completedAt).toLocaleDateString('en-GB') : new Date().toLocaleDateString('en-GB')}`,
+    '',
+    `Vehicle registration: ${job.vehicleReg}`,
+    `Make and model: ${job.makeModel}`,
+    `Year of manufacture: ${job.year}`,
+    `Inspection location: ${job.location}`,
+    `Valuation purpose: ${job.purpose}`,
+    '',
+    `Owner / customer: ${job.customerName}`,
+    `Customer phone: ${job.customerPhone}`,
+    '',
+    `Market value: ${money(job.estimatedValue)}`,
+    `Forced sale value: ${money(job.forcedSaleValue)}`,
+    `Condition: ${job.conditionRating || 'Not provided'}`,
+    '',
+    'Valuer observations:',
+    job.reportNotes || 'No additional observations were recorded.',
+    '',
+    'Status: APPROVED',
+    'This certificate was issued by the Partsoko certified valuer workspace.',
+  ];
+
+  const stream = [
+    'BT',
+    '/F1 18 Tf',
+    '50 760 Td',
+    ...lines.flatMap((line, index) => [
+      index === 0 ? `(${escapePdfText(line)}) Tj` : `/F1 ${index === 1 ? 11 : 10} Tf 0 -${index === 1 ? 28 : 18} Td (${escapePdfText(line)}) Tj`,
+    ]),
+    'ET',
+  ].join('\n');
+
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets = [0];
+  objects.forEach((object, index) => {
+    offsets.push(pdf.length);
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  offsets.slice(1).forEach(offset => {
+    pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  });
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+
+  return new Blob([pdf], { type: 'application/pdf' });
 }
 
 export default function ValuerDashboard() {
@@ -66,12 +142,31 @@ export default function ValuerDashboard() {
     setJobs(jobs.map(j => j.id === selectedJob.id ? {
       ...j,
       status: 'COMPLETED',
-      estimatedValue: Number(marketValue)
+      estimatedValue: Number(marketValue),
+      forcedSaleValue: Number(forcedSaleValue),
+      conditionRating,
+      reportNotes,
+      completedAt: new Date().toISOString(),
     } : j));
 
     setSelectedJob(null);
     setMarketValue('');
     setForcedSaleValue('');
+    setReportNotes('');
+  };
+
+  const handleDownloadCertificate = (job: InspectionJob) => {
+    if (job.status !== 'COMPLETED') return;
+
+    const certificate = createValuationCertificatePdf(job);
+    const url = URL.createObjectURL(certificate);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${job.id}-valuation-certificate.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -152,7 +247,11 @@ export default function ValuerDashboard() {
                     Conduct Valuation
                   </button>
                 ) : (
-                  <button className="border border-gray-200 text-gray-700 px-4 py-2 rounded-xl text-xs font-bold hover:bg-gray-50 transition">
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadCertificate(job)}
+                    className="border border-gray-200 text-gray-700 px-4 py-2 rounded-xl text-xs font-bold hover:bg-gray-50 transition"
+                  >
                     Download PDF Certificate
                   </button>
                 )}
